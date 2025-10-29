@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
 
 interface EditContactModalProps {
@@ -19,7 +20,7 @@ interface EditContactModalProps {
 }
 
 export const EditContactModal = ({ contactId, open, onOpenChange }: EditContactModalProps) => {
-  const { contacts, updateContact } = useCRM();
+  const { contacts, updateContact, clients } = useCRM();
   const contact = contacts.find(c => c.id === contactId);
   
   const [formData, setFormData] = useState({
@@ -27,7 +28,7 @@ export const EditContactModal = ({ contactId, open, onOpenChange }: EditContactM
     position: '',
     email: '',
     phone: '',
-    company: '',
+    associatedClientId: '',
   });
 
   useEffect(() => {
@@ -37,7 +38,7 @@ export const EditContactModal = ({ contactId, open, onOpenChange }: EditContactM
         position: contact.position,
         email: contact.email,
         phone: contact.phone,
-        company: contact.company || '',
+        associatedClientId: contact.associatedClientId || '',
       });
     }
   }, [contact]);
@@ -64,7 +65,7 @@ export const EditContactModal = ({ contactId, open, onOpenChange }: EditContactM
         <DialogHeader>
           <DialogTitle>Edit Contact</DialogTitle>
           <DialogDescription>
-            Update the contact details below.
+            Update the contact details and link to a client.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -84,6 +85,7 @@ export const EditContactModal = ({ contactId, open, onOpenChange }: EditContactM
               value={formData.position}
               onChange={(e) => setFormData({ ...formData, position: e.target.value })}
               required
+              placeholder="e.g., Sales Manager, CEO"
             />
           </div>
           <div className="space-y-2">
@@ -107,12 +109,19 @@ export const EditContactModal = ({ contactId, open, onOpenChange }: EditContactM
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="company">Company</Label>
-            <Input
-              id="company"
-              value={formData.company}
-              onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-            />
+            <Label htmlFor="client">Associated Client</Label>
+            <Select value={formData.associatedClientId} onValueChange={(value) => setFormData({ ...formData, associatedClientId: value })}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select a client (optional)" />
+              </SelectTrigger>
+              <SelectContent>
+                {clients.map((client) => (
+                  <SelectItem key={client.id} value={client.id}>
+                    {client.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex justify-end gap-3 pt-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

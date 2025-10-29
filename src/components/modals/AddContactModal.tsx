@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
 
 interface AddContactModalProps {
@@ -18,13 +19,13 @@ interface AddContactModalProps {
 }
 
 export const AddContactModal = ({ open, onOpenChange }: AddContactModalProps) => {
-  const { addContact } = useCRM();
+  const { addContact, clients } = useCRM();
   const [formData, setFormData] = useState({
     name: '',
     position: '',
     email: '',
     phone: '',
-    company: '',
+    associatedClientId: '',
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -39,7 +40,7 @@ export const AddContactModal = ({ open, onOpenChange }: AddContactModalProps) =>
     });
     
     onOpenChange(false);
-    setFormData({ name: '', position: '', email: '', phone: '', company: '' });
+    setFormData({ name: '', position: '', email: '', phone: '', associatedClientId: '' });
   };
 
   return (
@@ -48,7 +49,7 @@ export const AddContactModal = ({ open, onOpenChange }: AddContactModalProps) =>
         <DialogHeader>
           <DialogTitle>Add New Contact</DialogTitle>
           <DialogDescription>
-            Enter the contact details below.
+            Enter the contact details and link them to a client.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -68,6 +69,7 @@ export const AddContactModal = ({ open, onOpenChange }: AddContactModalProps) =>
               value={formData.position}
               onChange={(e) => setFormData({ ...formData, position: e.target.value })}
               required
+              placeholder="e.g., Sales Manager, CEO"
             />
           </div>
           <div className="space-y-2">
@@ -91,12 +93,19 @@ export const AddContactModal = ({ open, onOpenChange }: AddContactModalProps) =>
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="company">Company</Label>
-            <Input
-              id="company"
-              value={formData.company}
-              onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-            />
+            <Label htmlFor="client">Associated Client</Label>
+            <Select value={formData.associatedClientId} onValueChange={(value) => setFormData({ ...formData, associatedClientId: value })}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select a client (optional)" />
+              </SelectTrigger>
+              <SelectContent>
+                {clients.map((client) => (
+                  <SelectItem key={client.id} value={client.id}>
+                    {client.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex justify-end gap-3 pt-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

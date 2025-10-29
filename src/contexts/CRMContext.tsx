@@ -15,9 +15,12 @@ export interface Client {
   id: string;
   name: string;
   company: string;
+  type: 'Company' | 'Organization' | 'Individual';
+  industry?: string;
   email: string;
   phone: string;
-  contactName?: string;
+  address?: string;
+  notes?: string;
   createdAt: Date;
 }
 
@@ -52,7 +55,6 @@ interface CRMContextType {
   addClient: (client: Omit<Client, 'id' | 'createdAt'>) => void;
   updateClient: (id: string, client: Partial<Client>) => void;
   deleteClient: (id: string) => void;
-  promoteContactToClient: (contactId: string, clientName: string) => void;
   addFollowUp: (followUp: Omit<FollowUp, 'id'>) => void;
   updateFollowUp: (id: string, followUp: Partial<FollowUp>) => void;
   deleteFollowUp: (id: string) => void;
@@ -102,18 +104,22 @@ const initialClients: Client[] = [
     id: 'c1',
     name: 'GlobalTech Partners',
     company: 'GlobalTech Partners',
+    type: 'Company',
+    industry: 'Technology',
     email: 'contact@globaltech.com',
     phone: '+1 (555) 987-6543',
-    contactName: 'James Wilson',
+    address: '123 Tech Street, San Francisco, CA 94105',
     createdAt: new Date('2024-01-15'),
   },
   {
     id: 'c2',
     name: 'Enterprise Solutions Ltd',
     company: 'Enterprise Solutions Ltd',
+    type: 'Organization',
+    industry: 'Consulting',
     email: 'info@enterprisesol.com',
     phone: '+1 (555) 876-5432',
-    contactName: 'Lisa Anderson',
+    address: '456 Business Ave, New York, NY 10001',
     createdAt: new Date('2024-02-20'),
   },
 ];
@@ -211,28 +217,6 @@ export const CRMProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setClients(prev => prev.filter(c => c.id !== id));
   };
 
-  // TODO: replace with API call to POST /clients/promote
-  const promoteContactToClient = (contactId: string, clientName: string) => {
-    const contact = contacts.find(c => c.id === contactId);
-    if (!contact) return;
-
-    // Create new client from contact
-    const newClient: Client = {
-      id: Date.now().toString(),
-      name: clientName,
-      company: clientName,
-      email: contact.email,
-      phone: contact.phone,
-      contactName: contact.name,
-      createdAt: new Date(),
-    };
-
-    setClients(prev => [...prev, newClient]);
-    
-    // Remove contact or mark as converted
-    setContacts(prev => prev.filter(c => c.id !== contactId));
-  };
-
   // TODO: replace with API call to POST /followups
   const addFollowUp = (followUp: Omit<FollowUp, 'id'>) => {
     const newFollowUp = { ...followUp, id: Date.now().toString() };
@@ -272,7 +256,6 @@ export const CRMProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addClient,
         updateClient,
         deleteClient,
-        promoteContactToClient,
         addFollowUp,
         updateFollowUp,
         deleteFollowUp,

@@ -11,7 +11,7 @@ import { toast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 
 const FollowUps = () => {
-  const { followUps, updateFollowUp } = useCRM();
+  const { followUps, updateFollowUp, contacts, clients } = useCRM();
   const [showAddModal, setShowAddModal] = useState(false);
 
   const handleMarkDone = (id: string) => {
@@ -24,6 +24,14 @@ const FollowUps = () => {
 
   const pendingFollowUps = followUps.filter(f => f.status === 'Pending');
   const completedFollowUps = followUps.filter(f => f.status === 'Done');
+
+  const getClientForContact = (contactId: string) => {
+    const contact = contacts.find(c => c.id === contactId);
+    if (contact?.associatedClientId) {
+      return clients.find(cl => cl.id === contact.associatedClientId);
+    }
+    return null;
+  };
 
   return (
     <AppLayout>
@@ -63,6 +71,7 @@ const FollowUps = () => {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Contact</TableHead>
+                      <TableHead>Client</TableHead>
                       <TableHead>Date & Time</TableHead>
                       <TableHead>Type</TableHead>
                       <TableHead>Notes</TableHead>
@@ -70,26 +79,36 @@ const FollowUps = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {pendingFollowUps.map((followUp) => (
-                      <TableRow key={followUp.id} className="hover:bg-accent/50">
-                        <TableCell className="font-medium">{followUp.contactName}</TableCell>
-                        <TableCell>{format(new Date(followUp.date), 'MMM dd, yyyy h:mm a')}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{followUp.type}</Badge>
-                        </TableCell>
-                        <TableCell className="max-w-xs truncate">{followUp.notes}</TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            size="sm"
-                            onClick={() => handleMarkDone(followUp.id)}
-                            className="button-scale"
-                          >
-                            <CheckCircle className="h-4 w-4 mr-2" />
-                            Mark Done
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {pendingFollowUps.map((followUp) => {
+                      const client = getClientForContact(followUp.contactId);
+                      return (
+                        <TableRow key={followUp.id} className="hover:bg-accent/50">
+                          <TableCell className="font-medium">{followUp.contactName}</TableCell>
+                          <TableCell>
+                            {client ? (
+                              <Badge variant="secondary">{client.name}</Badge>
+                            ) : (
+                              <span className="text-muted-foreground text-sm">-</span>
+                            )}
+                          </TableCell>
+                          <TableCell>{format(new Date(followUp.date), 'MMM dd, yyyy h:mm a')}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{followUp.type}</Badge>
+                          </TableCell>
+                          <TableCell className="max-w-xs truncate">{followUp.notes}</TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              size="sm"
+                              onClick={() => handleMarkDone(followUp.id)}
+                              className="button-scale"
+                            >
+                              <CheckCircle className="h-4 w-4 mr-2" />
+                              Mark Done
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
@@ -118,6 +137,7 @@ const FollowUps = () => {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Contact</TableHead>
+                      <TableHead>Client</TableHead>
                       <TableHead>Date & Time</TableHead>
                       <TableHead>Type</TableHead>
                       <TableHead>Notes</TableHead>
@@ -125,19 +145,29 @@ const FollowUps = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {completedFollowUps.map((followUp) => (
-                      <TableRow key={followUp.id} className="opacity-60">
-                        <TableCell className="font-medium">{followUp.contactName}</TableCell>
-                        <TableCell>{format(new Date(followUp.date), 'MMM dd, yyyy h:mm a')}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{followUp.type}</Badge>
-                        </TableCell>
-                        <TableCell className="max-w-xs truncate">{followUp.notes}</TableCell>
-                        <TableCell>
-                          <Badge className="bg-success">{followUp.status}</Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {completedFollowUps.map((followUp) => {
+                      const client = getClientForContact(followUp.contactId);
+                      return (
+                        <TableRow key={followUp.id} className="opacity-60">
+                          <TableCell className="font-medium">{followUp.contactName}</TableCell>
+                          <TableCell>
+                            {client ? (
+                              <Badge variant="secondary">{client.name}</Badge>
+                            ) : (
+                              <span className="text-muted-foreground text-sm">-</span>
+                            )}
+                          </TableCell>
+                          <TableCell>{format(new Date(followUp.date), 'MMM dd, yyyy h:mm a')}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{followUp.type}</Badge>
+                          </TableCell>
+                          <TableCell className="max-w-xs truncate">{followUp.notes}</TableCell>
+                          <TableCell>
+                            <Badge className="bg-success">{followUp.status}</Badge>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>

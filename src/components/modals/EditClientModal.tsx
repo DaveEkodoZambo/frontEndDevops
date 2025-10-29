@@ -10,6 +10,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/hooks/use-toast';
 
 interface EditClientModalProps {
@@ -25,9 +27,12 @@ export const EditClientModal = ({ clientId, open, onOpenChange }: EditClientModa
   const [formData, setFormData] = useState({
     name: '',
     company: '',
+    type: 'Company' as 'Company' | 'Organization' | 'Individual',
+    industry: '',
     email: '',
     phone: '',
-    contactName: '',
+    address: '',
+    notes: '',
   });
 
   useEffect(() => {
@@ -35,9 +40,12 @@ export const EditClientModal = ({ clientId, open, onOpenChange }: EditClientModa
       setFormData({
         name: client.name,
         company: client.company,
+        type: client.type,
+        industry: client.industry || '',
         email: client.email,
         phone: client.phone,
-        contactName: client.contactName || '',
+        address: client.address || '',
+        notes: client.notes || '',
       });
     }
   }, [client]);
@@ -64,26 +72,39 @@ export const EditClientModal = ({ clientId, open, onOpenChange }: EditClientModa
         <DialogHeader>
           <DialogTitle>Edit Client</DialogTitle>
           <DialogDescription>
-            Update the client details below.
+            Update the company or organization details below.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Client Name *</Label>
+            <Label htmlFor="name">Company Name *</Label>
             <Input
               id="name"
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value, company: e.target.value })}
               required
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="company">Company *</Label>
+            <Label htmlFor="type">Type *</Label>
+            <Select value={formData.type} onValueChange={(value) => setFormData({ ...formData, type: value as any })}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Company">Company</SelectItem>
+                <SelectItem value="Organization">Organization</SelectItem>
+                <SelectItem value="Individual">Individual</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="industry">Industry / Activity</Label>
             <Input
-              id="company"
-              value={formData.company}
-              onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-              required
+              id="industry"
+              value={formData.industry}
+              onChange={(e) => setFormData({ ...formData, industry: e.target.value })}
+              placeholder="e.g., Technology, Consulting"
             />
           </div>
           <div className="space-y-2">
@@ -107,11 +128,22 @@ export const EditClientModal = ({ clientId, open, onOpenChange }: EditClientModa
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="contactName">Primary Contact Name</Label>
+            <Label htmlFor="address">Address</Label>
             <Input
-              id="contactName"
-              value={formData.contactName}
-              onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
+              id="address"
+              value={formData.address}
+              onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+              placeholder="Full address"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="notes">Notes</Label>
+            <Textarea
+              id="notes"
+              value={formData.notes}
+              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              placeholder="Additional notes..."
+              rows={3}
             />
           </div>
           <div className="flex justify-end gap-3 pt-4">

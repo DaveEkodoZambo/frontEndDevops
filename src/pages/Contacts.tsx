@@ -5,10 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, Pencil, Trash2, ArrowUpCircle, Contact as ContactIcon } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Contact as ContactIcon } from 'lucide-react';
 import { AddContactModal } from '@/components/modals/AddContactModal';
 import { EditContactModal } from '@/components/modals/EditContactModal';
-import { PromoteContactModal } from '@/components/modals/PromoteContactModal';
 import { DeleteConfirmModal } from '@/components/modals/DeleteConfirmModal';
 import { toast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +17,6 @@ const Contacts = () => {
   const [search, setSearch] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingContact, setEditingContact] = useState<string | null>(null);
-  const [promotingContact, setPromotingContact] = useState<string | null>(null);
   const [deletingContact, setDeletingContact] = useState<string | null>(null);
 
   const filteredContacts = contacts.filter(contact =>
@@ -118,14 +116,6 @@ const Contacts = () => {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => setPromotingContact(contact.id)}
-                                title="Promote to Client"
-                              >
-                                <ArrowUpCircle className="h-4 w-4 text-success" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
                                 onClick={() => setEditingContact(contact.id)}
                               >
                                 <Pencil className="h-4 w-4" />
@@ -156,13 +146,6 @@ const Contacts = () => {
           contactId={editingContact}
           open={!!editingContact}
           onOpenChange={(open) => !open && setEditingContact(null)}
-        />
-      )}
-      {promotingContact && (
-        <PromoteContactModal
-          contactId={promotingContact}
-          open={!!promotingContact}
-          onOpenChange={(open) => !open && setPromotingContact(null)}
         />
       )}
       <DeleteConfirmModal

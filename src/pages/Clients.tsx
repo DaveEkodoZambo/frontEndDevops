@@ -77,8 +77,9 @@ const Clients = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Company</TableHead>
+                      <TableHead>Company Name</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Industry</TableHead>
                       <TableHead>Email</TableHead>
                       <TableHead>Phone</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
@@ -88,7 +89,8 @@ const Clients = () => {
                     {filteredClients.map((client) => (
                       <TableRow key={client.id} className="hover:bg-accent/50">
                         <TableCell className="font-medium">{client.name}</TableCell>
-                        <TableCell>{client.company}</TableCell>
+                        <TableCell>{client.type}</TableCell>
+                        <TableCell>{client.industry || '-'}</TableCell>
                         <TableCell>{client.email}</TableCell>
                         <TableCell>{client.phone}</TableCell>
                         <TableCell className="text-right">
