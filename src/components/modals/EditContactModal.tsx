@@ -3,7 +3,6 @@ import { useCRM } from '@/contexts/CRMContext';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -14,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from '@/hooks/use-toast';
 
 interface EditContactModalProps {
-  contactId: string;
+  contactId: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -24,38 +23,46 @@ export const EditContactModal = ({ contactId, open, onOpenChange }: EditContactM
   const contact = contacts.find(c => c.id === contactId);
   
   const [formData, setFormData] = useState({
-    name: '',
-    position: '',
+    nom: '',
+    prenom: '',
+    poste: '',
     email: '',
-    phone: '',
-    associatedClientId: '',
+    telephone: '',
+    clientId: 0,
   });
 
   useEffect(() => {
     if (contact) {
       setFormData({
-        name: contact.name,
-        position: contact.position,
+        nom: contact.nom,
+        prenom: contact.prenom,
+        poste: contact.poste || '',
         email: contact.email,
-        phone: contact.phone,
-        associatedClientId: contact.associatedClientId || '',
+        telephone: contact.telephone,
+        clientId: contact.clientId || 0,
       });
     }
   }, [contact]);
 
   if (!contact) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // TODO: replace with API call to PUT /contacts/:id
-    updateContact(contactId, formData);
-    
-    toast({
-      title: 'Contact updated',
-      description: 'The contact has been updated successfully.',
+
+    await updateContact(contact.id, {
+      nom: formData.nom,
+      prenom: formData.prenom,
+      poste: formData.poste,
+      email: formData.email,
+      telephone: formData.telephone,
+      clientId: formData.clientId,
     });
-    
+
+    toast({
+      title: 'Contact mis à jour',
+      description: 'Le contact a été mis à jour avec succès.',
+    });
+
     onOpenChange(false);
   };
 
@@ -63,29 +70,33 @@ export const EditContactModal = ({ contactId, open, onOpenChange }: EditContactM
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Edit Contact</DialogTitle>
-          <DialogDescription>
-            Update the contact details and link to a client.
-          </DialogDescription>
+          <DialogTitle>Modifier le contact</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Name *</Label>
+            <Label htmlFor="nom">Nom *</Label>
             <Input
-              id="name"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              id="nom"
+              value={formData.nom}
+              onChange={(e) => setFormData({ ...formData, nom: e.target.value })}
               required
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="position">Position *</Label>
+            <Label htmlFor="prenom">Prénom *</Label>
             <Input
-              id="position"
-              value={formData.position}
-              onChange={(e) => setFormData({ ...formData, position: e.target.value })}
+              id="prenom"
+              value={formData.prenom}
+              onChange={(e) => setFormData({ ...formData, prenom: e.target.value })}
               required
-              placeholder="e.g., Sales Manager, CEO"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="poste">Poste / Fonction</Label>
+            <Input
+              id="poste"
+              value={formData.poste}
+              onChange={(e) => setFormData({ ...formData, poste: e.target.value })}
             />
           </div>
           <div className="space-y-2">
@@ -99,25 +110,24 @@ export const EditContactModal = ({ contactId, open, onOpenChange }: EditContactM
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="phone">Phone *</Label>
+            <Label htmlFor="telephone">Téléphone *</Label>
             <Input
-              id="phone"
-              type="tel"
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+              id="telephone"
+              value={formData.telephone}
+              onChange={(e) => setFormData({ ...formData, telephone: e.target.value })}
               required
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="client">Associated Client</Label>
-            <Select value={formData.associatedClientId} onValueChange={(value) => setFormData({ ...formData, associatedClientId: value })}>
+            <Label htmlFor="client">Client associé</Label>
+            <Select value={formData.clientId.toString()} onValueChange={(value) => setFormData({ ...formData, clientId: parseInt(value) })}>
               <SelectTrigger>
-                <SelectValue placeholder="Select a client (optional)" />
+                <SelectValue placeholder="Sélectionner un client (optionnel)" />
               </SelectTrigger>
               <SelectContent>
-                {clients.map((client) => (
-                  <SelectItem key={client.id} value={client.id}>
-                    {client.name}
+                {clients.map(client => (
+                  <SelectItem key={client.id} value={client.id.toString()}>
+                    {client.nom}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -125,10 +135,10 @@ export const EditContactModal = ({ contactId, open, onOpenChange }: EditContactM
           </div>
           <div className="flex justify-end gap-3 pt-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              Annuler
             </Button>
-            <Button type="submit" className="button-scale">
-              Update Contact
+            <Button type="submit">
+              Mettre à jour
             </Button>
           </div>
         </form>

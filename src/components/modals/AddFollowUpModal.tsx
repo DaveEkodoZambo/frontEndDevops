@@ -1,148 +1,86 @@
-import { useState } from 'react';
-import { useCRM } from '@/contexts/CRMContext';
+import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { toast } from '@/hooks/use-toast';
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useCRM } from "@/contexts/CRMContext";
 
-interface AddFollowUpModalProps {
+interface AddRelanceModalProps {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
+  clientId: number;
 }
 
-export const AddFollowUpModal = ({ open, onOpenChange }: AddFollowUpModalProps) => {
-  const { contacts, addFollowUp } = useCRM();
-  const [formData, setFormData] = useState({
-    contactId: '',
-    date: '',
-    type: 'Call' as 'Call' | 'Email' | 'Meeting',
-    notes: '',
-  });
+const AddRelanceModal: React.FC<AddRelanceModalProps> = ({ open, onClose, clientId }) => {
+  const { addRelance } = useCRM();
+  const [dateRelance, setDateRelance] = useState("");
+  const [moyen, setMoyen] = useState("");
+  const [commentaire, setCommentaire] = useState("");
+  const [statut, setStatut] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    const contact = contacts.find(c => c.id === formData.contactId);
-    if (!contact) {
-      toast({
-        title: 'Error',
-        description: 'Please select a valid contact.',
-        variant: 'destructive',
-      });
+  const handleSubmit = async () => {
+    if (!dateRelance || !moyen || !statut) {
+      alert("Veuillez remplir tous les champs obligatoires.");
       return;
     }
 
-    // TODO: replace with API call to POST /followups
-    addFollowUp({
-      contactId: formData.contactId,
-      contactName: contact.name,
-      date: new Date(formData.date),
-      type: formData.type,
-      status: 'Pending',
-      notes: formData.notes,
+    await addRelance({
+      clientId,
+      dateRelance,
+      moyen,
+      commentaire,
+      statut,
     });
-    
-    toast({
-      title: 'Follow-up added',
-      description: 'The follow-up has been scheduled successfully.',
-    });
-    
-    onOpenChange(false);
-    setFormData({ contactId: '', date: '', type: 'Call', notes: '' });
+
+    onClose();
+    setDateRelance("");
+    setMoyen("");
+    setCommentaire("");
+    setStatut("");
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add Follow-up</DialogTitle>
-          <DialogDescription>
-            Schedule a follow-up with a contact.
-          </DialogDescription>
+          <DialogTitle>Ajouter une relance</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="contact">Contact *</Label>
-            <Select
-              value={formData.contactId}
-              onValueChange={(value) => setFormData({ ...formData, contactId: value })}
-              required
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select a contact" />
-              </SelectTrigger>
-              <SelectContent>
-                {contacts.map((contact) => (
-                  <SelectItem key={contact.id} value={contact.id}>
-                    {contact.name} - {contact.position}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="date">Date & Time *</Label>
-            <Input
-              id="date"
-              type="datetime-local"
-              value={formData.date}
-              onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="type">Type *</Label>
-            <Select
-              value={formData.type}
-              onValueChange={(value: 'Call' | 'Email' | 'Meeting') => 
-                setFormData({ ...formData, type: value })
-              }
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Call">Call</SelectItem>
-                <SelectItem value="Email">Email</SelectItem>
-                <SelectItem value="Meeting">Meeting</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="notes">Notes</Label>
-            <Textarea
-              id="notes"
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              placeholder="Add any notes about this follow-up..."
-              rows={3}
-            />
-          </div>
-          <div className="flex justify-end gap-3 pt-4">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" className="button-scale">
-              Add Follow-up
-            </Button>
-          </div>
-        </form>
+
+        <div className="flex flex-col gap-4 mt-4">
+          <Input
+            type="date"
+            value={dateRelance}
+            onChange={(e) => setDateRelance(e.target.value)}
+          />
+          <Input
+            placeholder="Moyen de relance (Email, Téléphone, WhatsApp...)"
+            value={moyen}
+            onChange={(e) => setMoyen(e.target.value)}
+          />
+          <Textarea
+            placeholder="Commentaire"
+            value={commentaire}
+            onChange={(e) => setCommentaire(e.target.value)}
+          />
+          <Input
+            placeholder="Statut (En attente, Terminé, etc.)"
+            value={statut}
+            onChange={(e) => setStatut(e.target.value)}
+          />
+        </div>
+
+        <DialogFooter>
+          <Button onClick={handleSubmit}>Ajouter</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 };
+
+export default AddRelanceModal;

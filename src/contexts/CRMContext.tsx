@@ -1,37 +1,34 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect } from "react";
 
-// Type definitions
+// ============================
+// Interfaces backend
+// ============================
 export interface Contact {
-  id: string;
-  name: string;
-  position: string;
+  id: number;
+  nom: string;
+  prenom: string;
+  poste: string;
+  telephone: string;
   email: string;
-  phone: string;
-  company?: string;
-  associatedClientId?: string;
+  clientId: number;
 }
 
 export interface Client {
-  id: string;
-  name: string;
-  company: string;
-  type: 'Company' | 'Organization' | 'Individual';
-  industry?: string;
+  id: number;
+  nom: string;
   email: string;
-  phone: string;
-  address?: string;
-  notes?: string;
-  createdAt: Date;
+  telephone: string;
+  secteur: string;
+  dateCreation: string;
 }
 
-export interface FollowUp {
-  id: string;
-  contactId: string;
-  contactName: string;
-  date: Date;
-  type: 'Call' | 'Email' | 'Meeting';
-  status: 'Pending' | 'Done';
-  notes: string;
+export interface Relance {
+  id: number;
+  clientId: number;
+  dateRelance: string;
+  moyen: string;
+  commentaire: string;
+  statut: string;
 }
 
 export interface User {
@@ -41,225 +38,240 @@ export interface User {
   avatar?: string;
 }
 
+// ============================
+// Type du contexte
+// ============================
 interface CRMContextType {
   user: User | null;
-  contacts: Contact[];
   clients: Client[];
-  followUps: FollowUp[];
+  contacts: Contact[];
+  relances: Relance[];
+
   login: (email: string, password: string) => Promise<boolean>;
-  signup: (name: string, email: string, password: string) => Promise<boolean>;
   logout: () => void;
-  addContact: (contact: Omit<Contact, 'id'>) => void;
-  updateContact: (id: string, contact: Partial<Contact>) => void;
-  deleteContact: (id: string) => void;
-  addClient: (client: Omit<Client, 'id' | 'createdAt'>) => void;
-  updateClient: (id: string, client: Partial<Client>) => void;
-  deleteClient: (id: string) => void;
-  addFollowUp: (followUp: Omit<FollowUp, 'id'>) => void;
-  updateFollowUp: (id: string, followUp: Partial<FollowUp>) => void;
-  deleteFollowUp: (id: string) => void;
-  updateProfile: (user: Partial<User>) => void;
+
+  addClient: (data: Omit<Client, "id" | "dateCreation">) => Promise<void>;
+  updateClient: (id: number, data: Partial<Client>) => Promise<void>;
+  deleteClient: (id: number) => Promise<void>;
+
+  addContact: (data: Omit<Contact, "id"> & { clientId: number }) => Promise<void>;
+  updateContact: (id: number, data: Partial<Contact>) => Promise<void>;
+  deleteContact: (id: number) => Promise<void>;
+
+  addRelance: (data: Omit<Relance, "id"> & { clientId: number }) => Promise<void>;
+  updateRelance: (id: number, data: Partial<Relance>) => Promise<void>;
+  deleteRelance: (id: number) => Promise<void>;
 }
 
 const CRMContext = createContext<CRMContextType | undefined>(undefined);
 
-// Mock initial data - TODO: replace with API calls
-const initialContacts: Contact[] = [
-  {
-    id: '1',
-    name: 'Sarah Johnson',
-    position: 'Marketing Director',
-    email: 'sarah.j@techcorp.com',
-    phone: '+1 (555) 123-4567',
-    company: 'TechCorp Solutions',
-  },
-  {
-    id: '2',
-    name: 'Michael Chen',
-    position: 'VP of Sales',
-    email: 'mchen@innovate.io',
-    phone: '+1 (555) 234-5678',
-    company: 'Innovate Inc',
-  },
-  {
-    id: '3',
-    name: 'Emily Rodriguez',
-    position: 'Product Manager',
-    email: 'emily.r@cloudbase.com',
-    phone: '+1 (555) 345-6789',
-    company: 'CloudBase Systems',
-  },
-  {
-    id: '4',
-    name: 'David Park',
-    position: 'CTO',
-    email: 'dpark@startupco.com',
-    phone: '+1 (555) 456-7890',
-    company: 'StartupCo',
-  },
-];
-
-const initialClients: Client[] = [
-  {
-    id: 'c1',
-    name: 'GlobalTech Partners',
-    company: 'GlobalTech Partners',
-    type: 'Company',
-    industry: 'Technology',
-    email: 'contact@globaltech.com',
-    phone: '+1 (555) 987-6543',
-    address: '123 Tech Street, San Francisco, CA 94105',
-    createdAt: new Date('2024-01-15'),
-  },
-  {
-    id: 'c2',
-    name: 'Enterprise Solutions Ltd',
-    company: 'Enterprise Solutions Ltd',
-    type: 'Organization',
-    industry: 'Consulting',
-    email: 'info@enterprisesol.com',
-    phone: '+1 (555) 876-5432',
-    address: '456 Business Ave, New York, NY 10001',
-    createdAt: new Date('2024-02-20'),
-  },
-];
-
-const initialFollowUps: FollowUp[] = [
-  {
-    id: 'f1',
-    contactId: '1',
-    contactName: 'Sarah Johnson',
-    date: new Date('2024-11-01'),
-    type: 'Call',
-    status: 'Pending',
-    notes: 'Discuss Q4 marketing strategy',
-  },
-  {
-    id: 'f2',
-    contactId: '2',
-    contactName: 'Michael Chen',
-    date: new Date('2024-10-28'),
-    type: 'Meeting',
-    status: 'Done',
-    notes: 'Product demo completed successfully',
-  },
-];
+// ============================
+// API backend
+// ============================
+const API_BASE = "http://192.168.1.72:8080/api";
 
 export const CRMProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [contacts, setContacts] = useState<Contact[]>(initialContacts);
-  const [clients, setClients] = useState<Client[]>(initialClients);
-  const [followUps, setFollowUps] = useState<FollowUp[]>(initialFollowUps);
+  const [token, setToken] = useState<string | null>(localStorage.getItem("token"));
 
-  // TODO: replace with API call to POST /auth/login
+  const [clients, setClients] = useState<Client[]>([]);
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [relances, setRelances] = useState<Relance[]>([]);
+
+  // ============================
+  // Headers JWT
+  // ============================
+  const getAuthHeaders = () =>
+    token
+      ? { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }
+      : { "Content-Type": "application/json" };
+
+  const safeJson = async (res: Response) => {
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`Erreur API (${res.status}): ${text}`);
+    }
+    return res.json();
+  };
+
+  // ============================
+  // LOGIN
+  // ============================
   const login = async (email: string, password: string): Promise<boolean> => {
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    if (email && password) {
-      setUser({
-        id: 'user1',
-        name: 'John Doe',
-        email: email,
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=John',
+    try {
+      const res = await fetch(`${API_BASE.replace("/api", "")}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: email, password }),
       });
+      if (!res.ok) return false;
+      const data = await res.json();
+      localStorage.setItem("token", data.token);
+      setToken(data.token);
+      setUser({ id: "0", name: email, email });
+      await fetchAll();
       return true;
+    } catch {
+      return false;
     }
-    return false;
   };
 
-  // TODO: replace with API call to POST /auth/signup
-  const signup = async (name: string, email: string, password: string): Promise<boolean> => {
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    if (name && email && password) {
-      return true;
-    }
-    return false;
-  };
-
+  // ============================
+  // LOGOUT
+  // ============================
   const logout = () => {
+    localStorage.removeItem("token");
+    setToken(null);
     setUser(null);
+    setClients([]);
+    setContacts([]);
+    setRelances([]);
   };
 
-  // TODO: replace with API call to POST /contacts
-  const addContact = (contact: Omit<Contact, 'id'>) => {
-    const newContact = { ...contact, id: Date.now().toString() };
-    setContacts(prev => [...prev, newContact]);
+  // ============================
+  // FETCH
+  // ============================
+  const fetchClients = async () => {
+    const res = await fetch(`${API_BASE}/clients`, { headers: getAuthHeaders() });
+    setClients(await safeJson(res));
   };
 
-  // TODO: replace with API call to PUT /contacts/:id
-  const updateContact = (id: string, contact: Partial<Contact>) => {
-    setContacts(prev => prev.map(c => c.id === id ? { ...c, ...contact } : c));
+  const fetchContacts = async () => {
+    const res = await fetch(`${API_BASE}/contacts`, { headers: getAuthHeaders() });
+    setContacts(await safeJson(res));
   };
 
-  // TODO: replace with API call to DELETE /contacts/:id
-  const deleteContact = (id: string) => {
-    setContacts(prev => prev.filter(c => c.id !== id));
-    // Also delete associated follow-ups
-    setFollowUps(prev => prev.filter(f => f.contactId !== id));
+  const fetchRelances = async () => {
+    const res = await fetch(`${API_BASE}/relances`, { headers: getAuthHeaders() });
+    setRelances(await safeJson(res));
   };
 
-  // TODO: replace with API call to POST /clients
-  const addClient = (client: Omit<Client, 'id' | 'createdAt'>) => {
-    const newClient = { ...client, id: Date.now().toString(), createdAt: new Date() };
-    setClients(prev => [...prev, newClient]);
+  const fetchAll = async () => {
+    if (!token) return;
+    await Promise.all([fetchClients(), fetchContacts(), fetchRelances()]);
   };
 
-  // TODO: replace with API call to PUT /clients/:id
-  const updateClient = (id: string, client: Partial<Client>) => {
-    setClients(prev => prev.map(c => c.id === id ? { ...c, ...client } : c));
-  };
-
-  // TODO: replace with API call to DELETE /clients/:id
-  const deleteClient = (id: string) => {
-    setClients(prev => prev.filter(c => c.id !== id));
-  };
-
-  // TODO: replace with API call to POST /followups
-  const addFollowUp = (followUp: Omit<FollowUp, 'id'>) => {
-    const newFollowUp = { ...followUp, id: Date.now().toString() };
-    setFollowUps(prev => [...prev, newFollowUp]);
-  };
-
-  // TODO: replace with API call to PUT /followups/:id
-  const updateFollowUp = (id: string, followUp: Partial<FollowUp>) => {
-    setFollowUps(prev => prev.map(f => f.id === id ? { ...f, ...followUp } : f));
-  };
-
-  // TODO: replace with API call to DELETE /followups/:id
-  const deleteFollowUp = (id: string) => {
-    setFollowUps(prev => prev.filter(f => f.id !== id));
-  };
-
-  // TODO: replace with API call to PUT /users/profile
-  const updateProfile = (updates: Partial<User>) => {
-    if (user) {
-      setUser({ ...user, ...updates });
+  useEffect(() => {
+    if (token) {
+      setUser({ id: "0", name: "User", email: "unknown" });
+      fetchAll();
     }
+  }, [token]);
+
+  // ============================
+  // CRUD CLIENTS
+  // ============================
+  const addClient = async (data: Omit<Client, "id" | "dateCreation">) => {
+    const res = await fetch(`${API_BASE}/clients`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    const newClient = await safeJson(res);
+    setClients((prev) => [...prev, newClient]);
+  };
+
+  const updateClient = async (id: number, data: Partial<Client>) => {
+    const res = await fetch(`${API_BASE}/clients/${id}`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    const updated = await safeJson(res);
+    setClients((prev) => prev.map((c) => (c.id === id ? updated : c)));
+  };
+
+  const deleteClient = async (id: number) => {
+    const res = await fetch(`${API_BASE}/clients/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) throw new Error(`Erreur API (${res.status})`);
+    setClients((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  // ============================
+  // CRUD CONTACTS
+  // ============================
+  const addContact = async (data: Omit<Contact, "id"> & { clientId: number }) => {
+    const res = await fetch(`${API_BASE}/contacts?clientId=${data.clientId}`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    const newContact = await safeJson(res);
+    setContacts((prev) => [...prev, newContact]);
+  };
+
+  const updateContact = async (id: number, data: Partial<Contact>) => {
+    const res = await fetch(`${API_BASE}/contacts/${id}`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    const updated = await safeJson(res);
+    setContacts((prev) => prev.map((c) => (c.id === id ? updated : c)));
+  };
+
+  const deleteContact = async (id: number) => {
+    const res = await fetch(`${API_BASE}/contacts/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) throw new Error(`Erreur API (${res.status})`);
+    setContacts((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  // ============================
+  // CRUD RELANCES
+  // ============================
+  const addRelance = async (data: Omit<Relance, "id"> & { clientId: number }) => {
+    const res = await fetch(`${API_BASE}/relances?clientId=${data.clientId}`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    const newRelance = await safeJson(res);
+    setRelances((prev) => [...prev, newRelance]);
+  };
+
+  const updateRelance = async (id: number, data: Partial<Relance>) => {
+    const res = await fetch(`${API_BASE}/relances/${id}`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    const updated = await safeJson(res);
+    setRelances((prev) => prev.map((r) => (r.id === id ? updated : r)));
+  };
+
+  const deleteRelance = async (id: number) => {
+    const res = await fetch(`${API_BASE}/relances/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) throw new Error(`Erreur API (${res.status})`);
+    setRelances((prev) => prev.filter((r) => r.id !== id));
   };
 
   return (
     <CRMContext.Provider
       value={{
         user,
-        contacts,
         clients,
-        followUps,
+        contacts,
+        relances,
         login,
-        signup,
         logout,
-        addContact,
-        updateContact,
-        deleteContact,
         addClient,
         updateClient,
         deleteClient,
-        addFollowUp,
-        updateFollowUp,
-        deleteFollowUp,
-        updateProfile,
+        addContact,
+        updateContact,
+        deleteContact,
+        addRelance,
+        updateRelance,
+        deleteRelance,
       }}
     >
       {children}
@@ -269,8 +281,6 @@ export const CRMProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
 export const useCRM = () => {
   const context = useContext(CRMContext);
-  if (context === undefined) {
-    throw new Error('useCRM must be used within a CRMProvider');
-  }
+  if (!context) throw new Error("useCRM must be used within CRMProvider");
   return context;
 };

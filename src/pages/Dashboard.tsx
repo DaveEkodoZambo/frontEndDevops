@@ -1,59 +1,64 @@
-import { useState } from 'react';
-import { useCRM } from '@/contexts/CRMContext';
-import { AppLayout } from '@/components/layout/AppLayout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Users, Contact, Bell, Plus } from 'lucide-react';
-import { AddClientModal } from '@/components/modals/AddClientModal';
-import { AddContactModal } from '@/components/modals/AddContactModal';
-import { AddFollowUpModal } from '@/components/modals/AddFollowUpModal';
+import { useState } from "react";
+import { useCRM } from "@/contexts/CRMContext";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Users, Contact, Bell, Plus } from "lucide-react";
+import AddClientModal from "@/components/modals/AddClientModal";
+import AddContactModal from "@/components/modals/AddContactModal";
+import AddRelanceModal from "@/components/modals/AddRelanceModal";
 
 const Dashboard = () => {
-  const { clients, contacts, followUps } = useCRM();
+  const { clients, contacts, relances } = useCRM();
+
   const [showClientModal, setShowClientModal] = useState(false);
   const [showContactModal, setShowContactModal] = useState(false);
-  const [showFollowUpModal, setShowFollowUpModal] = useState(false);
+  const [showRelanceModal, setShowRelanceModal] = useState(false);
 
-  const pendingFollowUps = followUps.filter(f => f.status === 'Pending').length;
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
+
+  // Statistiques principales dynamiques
+  const pendingRelances = relances.filter((r) => r.statut === "En attente").length;
 
   const stats = [
     {
-      title: 'Total Clients',
+      title: "Total Clients",
       value: clients.length,
       icon: Users,
-      color: 'text-primary',
-      bgColor: 'bg-primary/10',
+      color: "text-primary",
+      bgColor: "bg-primary/10",
     },
     {
-      title: 'Active Contacts',
+      title: "Total Contacts",
       value: contacts.length,
       icon: Contact,
-      color: 'text-success',
-      bgColor: 'bg-success/10',
+      color: "text-success",
+      bgColor: "bg-success/10",
     },
     {
-      title: 'Pending Follow-ups',
-      value: pendingFollowUps,
+      title: "Relances en attente",
+      value: pendingRelances,
       icon: Bell,
-      color: 'text-warning',
-      bgColor: 'bg-warning/10',
+      color: "text-warning",
+      bgColor: "bg-warning/10",
     },
   ];
 
   return (
     <AppLayout>
       <div className="space-y-6">
+        {/* --- Header --- */}
         <div>
-          <h1 className="text-3xl font-bold">Dashboard</h1>
+          <h1 className="text-3xl font-bold">Tableau de bord</h1>
           <p className="text-muted-foreground mt-1">
-            Welcome back! Here's your CRM overview.
+            Voici un aperçu de vos données CRM.
           </p>
         </div>
 
-        {/* Stats Cards */}
+        {/* --- Statistiques dynamiques --- */}
         <div className="grid gap-6 md:grid-cols-3">
           {stats.map((stat) => (
-            <Card key={stat.title} className="card-hover">
+            <Card key={stat.title} className="hover:shadow-md transition-all">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   {stat.title}
@@ -69,71 +74,97 @@ const Dashboard = () => {
           ))}
         </div>
 
-        {/* Quick Actions */}
+        {/* --- Actions rapides --- */}
         <Card>
           <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
+            <CardTitle>Actions rapides</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-3">
-            <Button 
+            <Button
               onClick={() => setShowClientModal(true)}
-              className="button-scale h-auto py-6 flex-col gap-2"
+              className="h-auto py-6 flex-col gap-2"
             >
               <Plus className="h-6 w-6" />
-              <span>Add Client</span>
+              <span>Ajouter un client</span>
             </Button>
-            <Button 
-              onClick={() => setShowContactModal(true)}
+            <Button
+              onClick={() => {
+                if (clients.length === 0) return alert("Ajoutez d’abord un client.");
+                // Sélection dynamique du premier client
+                setSelectedClientId(clients[0].id);
+                setShowContactModal(true);
+              }}
               variant="secondary"
-              className="button-scale h-auto py-6 flex-col gap-2"
+              className="h-auto py-6 flex-col gap-2"
             >
               <Plus className="h-6 w-6" />
-              <span>Add Contact</span>
+              <span>Ajouter un contact</span>
             </Button>
-            <Button 
-              onClick={() => setShowFollowUpModal(true)}
+            <Button
+              onClick={() => {
+                if (clients.length === 0) return alert("Ajoutez d’abord un client.");
+                setSelectedClientId(clients[0].id);
+                setShowRelanceModal(true);
+              }}
               variant="outline"
-              className="button-scale h-auto py-6 flex-col gap-2"
+              className="h-auto py-6 flex-col gap-2"
             >
               <Plus className="h-6 w-6" />
-              <span>Add Follow-up</span>
+              <span>Ajouter une relance</span>
             </Button>
           </CardContent>
         </Card>
 
-        {/* Recent Activity */}
+        {/* --- Clients récents dynamiques --- */}
         <Card>
           <CardHeader>
-            <CardTitle>Recent Clients</CardTitle>
+            <CardTitle>Clients récents</CardTitle>
           </CardHeader>
           <CardContent>
             {clients.length === 0 ? (
               <p className="text-center text-muted-foreground py-8">
-                No clients yet. Add your first client to get started!
+                Aucun client pour le moment. Ajoutez-en un pour commencer.
               </p>
             ) : (
-              <div className="space-y-4">
-                {clients.slice(0, 5).map((client) => (
-                  <div key={client.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 transition-smooth">
-                    <div>
-                      <p className="font-medium">{client.name}</p>
-                      <p className="text-sm text-muted-foreground">{client.email}</p>
+              <div className="space-y-3">
+                {clients
+                  .slice()
+                  .sort((a, b) => new Date(b.dateCreation).getTime() - new Date(a.dateCreation).getTime())
+                  .slice(0, 5)
+                  .map((client) => (
+                    <div
+                      key={client.id}
+                      className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/40 transition-all"
+                    >
+                      <div>
+                        <p className="font-medium">{client.nom}</p>
+                        <p className="text-sm text-muted-foreground">
+                          Secteur : {client.secteur || "Non spécifié"}
+                        </p>
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        {new Date(client.dateCreation).toLocaleDateString()}
+                      </div>
                     </div>
-                    <div className="text-sm text-muted-foreground">
-                      {new Date(client.createdAt).toLocaleDateString()}
-                    </div>
-                  </div>
-                ))}
+                  ))}
               </div>
             )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Modals */}
-      <AddClientModal open={showClientModal} onOpenChange={setShowClientModal} />
-      <AddContactModal open={showContactModal} onOpenChange={setShowContactModal} />
-      <AddFollowUpModal open={showFollowUpModal} onOpenChange={setShowFollowUpModal} />
+      {/* --- Modales dynamiques --- */}
+      <AddClientModal open={showClientModal} onClose={() => setShowClientModal(false)} />
+      <AddContactModal
+        open={showContactModal}
+        onClose={() => setShowContactModal(false)}
+        clientId={selectedClientId ?? undefined}
+      />
+      <AddRelanceModal
+        open={showRelanceModal}
+        onClose={() => setShowRelanceModal(false)}
+        clientId={selectedClientId ?? undefined}
+      />
     </AppLayout>
   );
 };

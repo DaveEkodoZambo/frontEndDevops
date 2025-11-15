@@ -24,10 +24,12 @@ export const TopBar = () => {
 
   return (
     <header className="h-16 border-b border-border bg-card flex items-center justify-between px-6">
+      {/* Sidebar Trigger */}
       <div className="flex items-center gap-4">
-        <SidebarTrigger />
+        <SidebarTrigger className="bg-primary text-white hover:bg-primary/90 rounded-md p-2" />
       </div>
 
+      {/* User Dropdown */}
       <div className="flex items-center gap-4">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
